@@ -58,6 +58,7 @@ def initParser():
     parser.add_argument("-v", "--version", action="version", version=f"Current Version: wsuks {VERSION}")
     parser.add_argument("--debug", action="store_true", help="Enable debug output")
     parser.add_argument("-ts", "--timestamp", action="store_true", help="Add timestamp to log messages")
+    parser.add_argument("-6", "--ipv6", action="store_true", help="Additionally start the WSUS Webserver on the IPv6 address of the interface (same port, IPv4 listener stays active)")
 
     parser.add_argument("-t", "--target-ip", metavar="", dest="targetIp", help="IP Address of the victim Client.", required=not mode_args.serve_only and not mode_args.only_discover)
     parser.add_argument("-I", "--interface", metavar="", help="Network Interface to use. (DEFAULT: %(default)s)", default="eth0")
