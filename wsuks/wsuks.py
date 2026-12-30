@@ -42,10 +42,11 @@ class Wsuks:
         # IPv6 listener address (only used with -6 / --ipv6)
         self.hostIp6 = None
         if args.ipv6:
-            self.hostIp6 = self._get_interface_ipv6()
-            if not self.hostIp6:
+            ipv6 = self._get_interface_ipv6()
+            if not ipv6:
                 self.logger.error(f"No IPv6 address found on interface '{self.interface}'! Exiting...")
                 exit(1)
+            self.hostIp6, self.ipv6Scope = ipv6
         self.local_username = "user" + "".join(random.choice(digits) for i in range(5))
         self.local_password = "".join(random.sample(ascii_letters + digits, 12)) + "1!"
 
@@ -108,7 +109,7 @@ class Wsuks:
         self.logger.success(f"Command to execute: \n{highlight(self.executable_name, 'yellow')} {highlight(self.command, 'yellow')}")
 
     def _get_interface_ipv6(self):
-        """Return the IPv6 address of the interface, preferring global over link-local addresses."""
+        """Return (address, scope_id) of the interface's IPv6 address, preferring global over link-local."""
         try:
             addrs = ni.ifaddresses(self.interface).get(ni.AF_INET6, [])
         except ValueError:
@@ -116,10 +117,10 @@ class Wsuks:
         addresses = [a["addr"].split("%")[0] for a in addrs if a.get("addr")]
         global_addrs = [a for a in addresses if not a.lower().startswith("fe80")]
         if global_addrs:
-            return global_addrs[0]
+            return global_addrs[0], 0
         if addresses:
-            # Link-local addresses need the interface as scope
-            return f"{addresses[0]}%{self.interface}"
+            # Link-local addresses need the interface index as scope id
+            return addresses[0], socket.if_nametoindex(self.interface)
         return None
 
     def run(self):
@@ -167,7 +168,7 @@ class Wsuks:
         servers = [http_server]
         if self.args.ipv6:
             try:
-                http_server6 = WSUSIPv6Server((self.hostIp6, self.wsusPort), http_handler)
+                http_server6 = WSUSIPv6Server((self.hostIp6, self.wsusPort, 0, self.ipv6Scope), http_handler)
             except OSError as e:
                 self.logger.error(f"Could not bind IPv6 listener on [{self.hostIp6}]:{self.wsusPort}: {e}. Exiting...")
                 exit(1)
